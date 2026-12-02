@@ -12,6 +12,7 @@
     "build": "node scripts/build-tokens.mjs && astro build",
     "preview": "astro preview",
     "tokens": "node scripts/build-tokens.mjs",
+    "test:unit": "node --test src/lib/invite-link.test.ts",
     "test": "playwright test",
     "astro": "astro"
   },

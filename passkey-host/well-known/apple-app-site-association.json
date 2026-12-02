@@ -1,5 +1,16 @@
 {
   "webcredentials": {
     "apps": ["44U2ZPNQPK.blue.catbird"]
+  },
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["44U2ZPNQPK.blue.catbird"],
+        "components": [
+          { "/": "/join" },
+          { "/": "/join/*" }
+        ]
+      }
+    ]
   }
 }

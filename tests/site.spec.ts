@@ -14,6 +14,7 @@ export const PAGES = [
   '/accessibility',
   '/news',
   '/changelog',
+  '/join',
   '/404',
 ];
 
@@ -165,7 +166,7 @@ test.describe('mobile navigation', () => {
 
   test('no horizontal scroll at 320px', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
-    for (const path of ['/styleguide', '/404']) {
+    for (const path of ['/styleguide', '/join', '/404']) {
       await page.goto(path);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(overflow, `${path} overflows horizontally`).toBeLessThanOrEqual(0);

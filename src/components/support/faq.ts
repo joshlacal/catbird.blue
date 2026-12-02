@@ -88,10 +88,11 @@ export const FAQ: FaqGroup[] = [
         answer: `<p>Catbird uses OAuth, the standard sign-in method for Bluesky and the AT Protocol. When you enter your handle, Catbird opens your account server’s own sign-in page in a secure browser window. You sign in there and approve access for Catbird, then the window closes and you’re back in the app.</p><p>The browser step is what keeps your password out of Catbird: you type it on your server’s page, not in the app. The window is a private browsing session, so it doesn’t use or keep your Safari sign-ins.</p>`,
       },
       {
-        // No SecureField anywhere in the app; credentials are entered on the authorization server.
+        // Normal sign-in uses ASWebAuthenticationSession; only Settings > Account > Delete Account
+        // uses a direct-to-PDS ephemeral password check because PDS delete endpoints reject OAuth.
         id: 'password',
         question: 'Does Catbird see my password?',
-        answer: `<p>No. You enter your password only on your account server’s sign-in page. Catbird never receives it.</p>`,
+        answer: `<p>When you sign in, you enter your password on your account server’s own page in a secure browser window—Catbird’s server never receives it.</p><p>The only place Catbird asks for your password in the app is if you choose to permanently delete your hosted account in Settings, then Account, then Delete Account (because AT Protocol servers require a password rather than OAuth for permanent deletion). That check goes directly from your device to your account server in memory and is never sent to Catbird’s server or saved.</p>`,
       },
       {
         // nest/catbird/src/config/mod.rs (30 days); services/redis_auth_store.rs (AES-256-GCM, sliding TTL).
@@ -108,16 +109,17 @@ export const FAQ: FaqGroup[] = [
         answer: `<p>Open your profile, tap the More button (the circle with three dots) at the top, and choose Sign Out. On iPad, your profile is the Profile tab. On iPhone, open the feeds menu from Home and tap Profile.</p><p>Signing out deletes your session from Catbird’s server and asks your account server to revoke Catbird’s access.</p>`,
       },
       {
-        // AccountSettingsView.swift shows Account Deletion Options via AccountDeletionSheet.
+        // AccountSettingsView.swift -> Delete Account -> AccountDeletionSheet.swift
+        // (native 2-step direct-to-PDS deletion + provider website fallback + Erase Catbird Cloud & Local Data).
         id: 'delete-account',
         question: 'How do I delete my account?',
-        answer: `<p>In Catbird, go to Settings, then Account, and tap Account Deletion Options to find instructions from the provider that hosts your account. Opening the provider’s website does not delete your account; follow its instructions to complete the request.</p><p>For accounts hosted by Bluesky, you can also use the account settings in Bluesky’s own app or at <a href="https://bsky.app">bsky.app</a>. If your account is on another server, follow that provider’s instructions. Deleting Catbird from your device does not delete your account.</p>`,
+        answer: `<p>In Catbird, go to Settings, then Account, and tap Delete Account. You can confirm your password directly with your account server and enter the email confirmation code it sends to permanently delete your hosted account and Catbird encrypted chat data in the app. If your server uses passwordless sign-in only, the same screen can open your provider’s website instead.</p><p>Deleting your hosted account also deletes Circles you own for everyone in them. Deleting the Catbird app from your device does not delete your account.</p>`,
       },
       {
-        // Logout path; push records, preferences, and MLS delivery service metadata.
+        // AccountDeletionSheet.swift ("Erase Catbird Cloud & Local Data") + residual push/log records via hi@catbird.blue.
         id: 'server-data',
-        question: 'How do I ask Catbird to delete data its server holds?',
-        answer: `<p>Your posts, follows, likes, Circles, and Labyrinth encrypted backups live on your account server, and your Bluesky direct messages live with Bluesky’s chat service, not on Catbird’s server. Deleting them happens through your account provider or Bluesky.</p><p>Catbird’s server holds your sign-in session (which signing out deletes), notification preferences and push registrations, and—if you use Encrypted Chat—device key packages, group membership state, and queued encrypted messages waiting for your devices to acknowledge delivery. To ask for server data to be deleted, ${contactLine} from the account the request is about, so the request can be matched to it. The <a href="/privacy">privacy policy</a> lists what Catbird’s server keeps.</p>`,
+        question: 'How do I erase or request deletion of data Catbird’s servers hold?',
+        answer: `<p>Your public posts, follows, likes, Circles, and Labyrinth encrypted backups live on your account server, and your Bluesky direct messages live with Bluesky’s chat service.</p><p>To erase your Catbird encrypted chat cloud state, revoke your Catbird sign-in session, and wipe local databases and drafts without deleting your hosted Bluesky account, go to Settings, then Account, tap Delete Account, and choose Erase Catbird Cloud &amp; Local Data. Because notification registration rows, Circle AppView metadata, logs, and server snapshots have separate retention rules, you can also email <a href="mailto:hi@catbird.blue">hi@catbird.blue</a> or ${contactLine} from the account involved to request removal of remaining Catbird-held server records. See the <a href="/privacy">privacy policy</a> for details.</p>`,
       },
     ],
   },

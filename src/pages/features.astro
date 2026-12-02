@@ -2,8 +2,8 @@
 /**
  * /features (plan §3.2): the home-page groups in depth, the accessibility settings list
  * (Long Press Duration omitted: it has no effect), and the Requirements block.
- * Only shipped 1.0 facts. Evidence for each group is noted beside it, as paths in the
- * Lite workspace relative to .workspaces/catbird-lite/Catbird/Catbird/.
+ * Every item reflects shipped 1.0 code in Catbird (origin/main), catbird-mls, labyrinth,
+ * nest, and website (/join).
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Section from '../components/ui/Section.astro';
@@ -27,29 +27,46 @@ interface Group {
 
 const groups: Group[] = [
   {
-    // App/ContentView.swift:365 (Home), :504-515 (drawer: Bookmarks, My Lists);
-    // Features/Feed/Views/FeedsStartPage.swift:378,1449,1460-1466;
-    // Features/Feed/Models/FeedFilterSettings.swift:95-262.
+    // App/ContentView.swift (Home, drawer: Bookmarks, My Lists, Circles);
+    // Features/Feed/Views/FeedsStartPage.swift;
+    // Features/Feed/Views/FeedFilterSettingsView.swift & Models/FeedFilterSettings.swift.
     id: 'feeds',
     icon: 'grid-3x3',
     title: 'Feeds',
     intro: 'Your timeline and every feed you follow live in one drawer.',
     items: [
-      'Your home timeline, custom feeds, list feeds and hashtag feeds.',
+      'Your home timeline, custom feeds, list feeds, hashtag feeds, and a Circles tile for private feeds.',
       'Pinned and saved feeds, shown as a grid or a list, which you can edit, reorder and remove.',
       'Add Feed and Discover more feeds, right in the drawer.',
-      'Local filters: hide reposts, replies, quote posts, duplicates or posts with links, or show only text or only media posts.',
-      'Filter posts by language.',
-      'Muted words and tags.',
+      'Post visibility rules that sync with Bluesky: hide replies, reposts, quote posts, replies to people you don’t follow, or replies below a minimum like count.',
+      'On-device filters: show only text or only photos and videos, hide link posts, or hide repeated parent posts.',
+      'Originals-Only Accounts to hide reposts from prolific reposters while keeping their own posts.',
+      'Filter posts by reading language, plus muted words and tags.',
       'Bookmarks for posts you want to come back to.',
     ],
   },
   {
-    // Features/Feed/Views/Components/PostComposer/PostComposerViewModel.swift:161,167;
-    // Components/ComposerAccessoryBar.swift:134-158; Components/LanguagePickerSheet.swift;
+    // Features/Circles/Views/CirclesFeedView.swift, CreateCircleView.swift,
+    // ViewModels/CircleManagementViewModel.swift, Services/CirclePostSealer.swift.
+    id: 'circles',
+    icon: 'users',
+    title: 'Circles',
+    intro: 'Share private posts with a chosen group of people on your own AT Protocol server.',
+    badge: 'Requires an AT Protocol server with Spaces',
+    items: [
+      'Create named Circles of up to 150 members from the Circles tile in the feeds drawer, and post or save drafts directly to a Circle.',
+      'End-to-end encrypted by default when your account and members have encrypted features turned on, with an option to upgrade plaintext Circles.',
+      'Choose whether newly added members receive earlier posts, or rotate a Circle’s content key manually when needed.',
+      'Mute individual Circles, add or remove members on your server, or hide the Circles tile from your drawer.',
+    ],
+  },
+  {
+    // Features/Feed/Views/Components/PostComposer/PostComposerViewModel.swift;
+    // Components/ComposerAccessoryBar.swift; Components/LanguagePickerSheet.swift;
     // Components/LabelSelectorView.swift; Components/UserMentionSuggestionView.swift;
-    // Components/OutlineTagsView.swift; Media/MediaItemView.swift:119-122;
-    // Media/PhotoEditorSheet.swift; DraftsListView.swift:6; Features/Feed/Posting/ComposerOutbox.swift.
+    // Components/OutlineTagsView.swift; Media/MediaItemView.swift;
+    // Media/PhotoEditorSheet.swift; DraftsListView.swift; Services/DraftSyncService.swift;
+    // Features/Feed/Posting/ComposerOutbox.swift.
     id: 'composer',
     icon: 'pen-line',
     title: 'Composer',
@@ -64,14 +81,15 @@ const groups: Group[] = [
       'In the alt text editor, Select Text from Image picks up text in a photo on every supported iOS version, and Generate Alt Text drafts a description on iOS 26 with Apple Intelligence.',
       'Post language, who can reply, whether others can quote you, and content labels.',
       'Mention suggestions, hashtags and link previews.',
-      'Drafts saved on your device, and posts that failed to send are kept and retried.',
+      'Drafts saved on your device with optional Bluesky draft sync across devices for text, replies, quotes and threads, plus automatic retry if a post fails to send.',
     ],
     vignette: 'composer',
   },
   {
-    // Features/Feed/Models/ThreadReplyLayout.swift:12-17; Features/Feed/Views/Post.swift:10,346-375;
+    // Features/Feed/Models/ThreadReplyLayout.swift; Features/Feed/Views/Post.swift;
     // Core/Navigation/NavigationHandler.swift (liked by, reposted by, quotes);
-    // Features/Settings/Models/ExternalMediaPreferences.swift:18-31.
+    // Features/Tiles/Views/TileCardView.swift, TileWebView.swift, Services/TileSecurityPolicy.swift;
+    // Features/Settings/Models/ExternalMediaPreferences.swift.
     id: 'threads',
     icon: 'list-tree',
     title: 'Threads and posts',
@@ -81,15 +99,16 @@ const groups: Group[] = [
       'Translate posts written in other languages, using Apple’s Translation framework.',
       'See who liked, reposted or quoted a post.',
       'Picture in picture for full-screen video.',
+      'Interactive Web Tiles in feeds, quote posts and chat appear as static preview cards and run inside an isolated web sandbox only when you tap to load them.',
       'Embeds from other services, including YouTube, Vimeo, Spotify, Apple Music, SoundCloud, Flickr and Bandcamp, load only for the providers you allow.',
     ],
     vignette: 'thread',
   },
   {
-    // App/ContentView.swift:379 (Search tab); Features/Search/Views/Sections/*;
+    // App/ContentView.swift (Search tab); Features/Search/Views/Sections/*;
     // Features/Search/Views/FilterViews/SearchFiltersSheet.swift;
     // Features/StarterPack/Views/StarterPackWizardView.swift, StarterPackQRCodeCard.swift;
-    // Features/Search/Views/MainViews/DiscoveryView.swift:187-188 ("Scan QR").
+    // Features/Search/Views/MainViews/DiscoveryView.swift ("Scan QR").
     id: 'search',
     icon: 'search',
     title: 'Search and discovery',
@@ -103,7 +122,8 @@ const groups: Group[] = [
     ],
   },
   {
-    // App/ContentView.swift:390-399; Features/Settings/Views/NotificationSettingsView.swift:208-336.
+    // App/ContentView.swift; Features/Settings/Views/NotificationSettingsView.swift;
+    // nest services/chat_poll/mod.rs & push SealedWake v2.
     id: 'notifications',
     icon: 'bell',
     title: 'Notifications',
@@ -111,13 +131,14 @@ const groups: Group[] = [
     items: [
       'Push notifications for mentions, replies, likes, new followers, reposts and quotes.',
       'Separate switches for likes of your reposts, reposts of your reposts, and activity from others.',
+      'Direct Message Push Alerts for Bluesky chats, and Encrypted Message Push Alerts decrypted on your device with an optional switch to hide message text on the Lock Screen.',
       'Activity subscriptions for accounts you want to hear from.',
     ],
     note: 'Push notifications are delivered through Catbird’s own server.',
   },
   {
-    // Core/Navigation/ProfileTab.swift:5-25; Features/Profile/Views/KnownFollowersView.swift;
-    // Core/Navigation/NavigationHandler.swift:187-227 (lists).
+    // Core/Navigation/ProfileTab.swift; Features/Profile/Views/KnownFollowersView.swift;
+    // Core/Navigation/NavigationHandler.swift (lists).
     id: 'profiles',
     icon: 'user-round',
     title: 'Profiles and lists',
@@ -132,13 +153,14 @@ const groups: Group[] = [
   {
     // Features/Settings/Views/ModerationSettingsView.swift (report, block, mute, labelers,
     // adult content); Features/Moderation/Views/ReportFormView.swift;
-    // Features/Moderation/Views/VerificationSettingsView.swift:26-27.
+    // Features/Circles/Views/CircleReportView.swift;
+    // Features/Moderation/Views/VerificationSettingsView.swift.
     id: 'safety',
     icon: 'shield-check',
     title: 'Moderation and safety',
     intro: 'Tools to control what you see and who can reach you.',
     items: [
-      'Report posts, accounts, lists, feeds and messages.',
+      'Report posts, accounts, lists, feeds, messages, encrypted chats and Circles.',
       'Block and mute accounts, and review your muted and blocked lists.',
       'Subscribe to labelers, adjust each one’s settings, or add one by its DID (its account ID).',
       'Verification badges, which you can show or hide.',
@@ -146,22 +168,52 @@ const groups: Group[] = [
     ],
   },
   {
-    // App/ContentView.swift:427-436 (Messages tab); Features/Chat/Views/ChatTabView.swift:161;
+    // App/ContentView.swift (Messages tab); Features/Chat/Views/ChatTabView.swift;
     // Features/Chat/Views/Components/MessageReactionsView.swift.
     id: 'messages',
     icon: 'mail',
     title: 'Direct messages',
-    intro: 'Your Bluesky direct messages, in their own tab.',
+    intro: 'Your Bluesky direct messages, in the Messages tab.',
     items: [
-      'One-to-one Bluesky conversations.',
-      'Message requests.',
+      'One-to-one Bluesky conversations that work across Bluesky apps.',
+      'Message requests and incoming-message controls.',
       'Reactions to messages.',
     ],
   },
   {
-    // Features/Auth/Views/LoginView.swift:1382 (browser sign-up); no SecureField anywhere in the app;
-    // Features/Auth/Views/AccountSwitcherView.swift:224,233;
-    // Features/Settings/Views/PrivacySecuritySettingsView.swift:73-101;
+    // catbird-mls (OpenMLS 0.10, cipher suite 0x0010 ML-KEM-768 + X25519);
+    // Features/Settings/Views/MLSChatSettingsView.swift;
+    // website/src/pages/join.astro (fragment-only invite links).
+    id: 'encrypted-chat',
+    icon: 'message-square-lock',
+    title: 'Encrypted chat',
+    intro: 'End-to-end encrypted one-to-one and group conversations built on IETF MLS.',
+    badge: 'Requires an AT Protocol server with Spaces',
+    items: [
+      'Hybrid post-quantum encryption (ML-KEM-768 and X25519) with separate keys for each enrolled device, stored locally in an encrypted database.',
+      'Replies, reactions, message edits, deletion, and encrypted photo and audio attachments stored in AT Protocol Spaces.',
+      'Group invite links (catbird.blue/join) with open join, admin approval, or invited-accounts-only access, optional expiration or use limits, and revocable links whose decryption key stays after # in the link.',
+      'Separate who-can-message-you rules stored on your account server, and an option to disable encrypted chat per account in Settings.',
+    ],
+  },
+  {
+    // Features/MLSChat/LabyrinthSettingsAndRestoreView.swift; labyrinth crate (HPKE + PADME).
+    id: 'chat-backups',
+    icon: 'lock-keyhole',
+    title: 'Labyrinth backups and recovery',
+    intro: 'Keep your encrypted chat history across devices without exposing messages to any server.',
+    badge: 'Requires an AT Protocol server with Spaces',
+    items: [
+      'Encrypted chat history backs up automatically to your personal AT Protocol Space using hybrid post-quantum encryption and size padding.',
+      'Restore your archive on a new iPhone or iPad with a 40-character recovery code or a Passkey PRF recovery key.',
+      'Link another device directly with a 6-digit post-quantum pairing code (CPace and ML-KEM-768).',
+      'Inspect authorized devices in Settings and revoke a lost device to rotate keys across your groups and backup.',
+    ],
+  },
+  {
+    // Features/Auth/Views/LoginView.swift (browser sign-up); no SecureField anywhere in the app;
+    // Features/Auth/Views/AccountSwitcherView.swift;
+    // Features/Settings/Views/PrivacySecuritySettingsView.swift;
     // Features/Settings/Views/AccountSettingsView.swift (handle, email, deactivate, CAR export).
     id: 'accounts',
     icon: 'key-round',
@@ -176,8 +228,8 @@ const groups: Group[] = [
     ],
   },
   {
-    // Features/Settings/Views/AppearanceSettingsView.swift:67-152; Core/State/ThemeManager.swift:29-47;
-    // App/ContentView.swift:448 (GlassEffectContainer); AppIconSettingsView (CatbirdClassic).
+    // Features/Settings/Views/AppearanceSettingsView.swift; Core/State/ThemeManager.swift;
+    // App/ContentView.swift (GlassEffectContainer); AppIconSettingsView (CatbirdClassic).
     id: 'appearance',
     icon: 'palette',
     title: 'Appearance',
@@ -207,11 +259,10 @@ const groups: Group[] = [
     ],
   },
   {
-    // Core/Services/BlueskyIntelligenceAgent.swift:78-83 (@available iOS 26; SystemLanguageModel);
-    // Core/Models/CopilotContracts.swift:51-76 (inline confirmation; proposed actions);
-    // entry points: Features/Profile/Views/Unified/UnifiedProfileView.swift:885,
-    // Features/Feed/Views/FeedDiscoveryHeaderView.swift:147, Features/Search/Views/RefinedSearchView.swift:406,
-    // Features/Search/Views/Sections/TrendingTopicsSection.swift:269, Features/Feed/Views/PostView.swift (post menu).
+    // Core/Services/BlueskyIntelligenceAgent.swift (@available iOS 26; SystemLanguageModel);
+    // Core/Models/CopilotContracts.swift (inline confirmation; proposed actions);
+    // entry points across UnifiedProfileView, FeedDiscoveryHeaderView, RefinedSearchView,
+    // TrendingTopicsSection, and PostView.
     id: 'ask-catbird',
     icon: 'sparkles',
     title: 'Ask Catbird',
@@ -244,10 +295,12 @@ const accessibility = [
   'Disable Haptic Feedback',
 ];
 
+const a11yIndex = groups.findIndex((g) => g.id === 'shortcuts');
+
 const navItems = [
-  ...groups.slice(0, 10).map((g) => ({ id: g.id, title: g.title })),
+  ...groups.slice(0, a11yIndex).map((g) => ({ id: g.id, title: g.title })),
   { id: 'accessibility', title: 'Accessibility' },
-  ...groups.slice(10).map((g) => ({ id: g.id, title: g.title })),
+  ...groups.slice(a11yIndex).map((g) => ({ id: g.id, title: g.title })),
   { id: 'requirements', title: 'Requirements' },
 ];
 
@@ -256,7 +309,7 @@ const ctaLabel = PRIMARY_CTA.label;
 ---
 <BaseLayout
   title="Features"
-  description="Everything in Catbird for iPhone and iPad: feeds and filters, the composer, threads and translation, search, moderation, messages, appearance, accessibility and Ask Catbird."
+  description="Everything in Catbird for iPhone and iPad: feeds and filters, private Circles, the composer, threads and Web Tiles, post-quantum encrypted chat, Labyrinth backups, appearance, accessibility and Ask Catbird."
   path="/features"
 >
   <Section space="md" class="fx-hero" labelledby="fx-title">
@@ -282,7 +335,7 @@ const ctaLabel = PRIMARY_CTA.label;
       <div class="fx__content">
         {groups.map((g, i) => (
           <>
-            {i === 10 && (
+            {i === a11yIndex && (
               <section id="accessibility" class="fx-group" aria-labelledby="accessibility-title">
                 <div class="fx-group__head">
                   <span class="fx-group__icon"><Icon name="accessibility" size={22} /></span>
@@ -328,6 +381,10 @@ const ctaLabel = PRIMARY_CTA.label;
             <div>
               <dt><Icon name="tablet-smartphone" size={20} />Devices</dt>
               <dd>iPhone and iPad with iOS {MIN_IOS} or later.</dd>
+            </div>
+            <div>
+              <dt><Icon name="lock" size={20} />Encrypted Chat, Backups and Circles</dt>
+              <dd>An account on an AT Protocol server that supports Spaces (such as bsky.social). Accounts on other servers still get standard Bluesky feeds and direct messages.</dd>
             </div>
             <div>
               <dt><Icon name="sparkles" size={20} />Ask Catbird and Generate Alt Text</dt>

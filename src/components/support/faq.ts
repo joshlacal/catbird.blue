@@ -1,12 +1,12 @@
 /**
  * Support FAQ content (plan §3.2 /support). Every answer is checked against the code that
- * ships in the 1.0 build; the evidence for each one is listed in the build report and in
- * the comments below. Answers are trusted HTML authored here (rendered with set:html);
- * the FAQPage JSON-LD uses the same text with tags stripped.
+ * ships in the 1.0 build; the evidence for each one is listed in the comments below.
+ * Answers are trusted HTML authored here (rendered with set:html); the FAQPage JSON-LD
+ * uses the same text with tags stripped.
  *
  * When something changes in the app, change the answer here:
  *   - "delete-account" follows the hosting-provider options in Account settings.
- *   - "dm-notifications" must be removed when direct-message push works (LITE-001).
+ *   - "dm-notifications" was removed once direct-message and encrypted-chat push alerts shipped.
  *   - "requirements" follows config AVAILABILITY (pre-release / beta / App Store).
  *     No price is stated: pricing is not decided.
  */
@@ -63,8 +63,8 @@ export const FAQ: FaqGroup[] = [
         answer: `<p>No. Catbird is an independent app for Bluesky. It isn’t affiliated with, endorsed by, or officially connected to Bluesky Social, PBC. You use the same Bluesky account in Catbird as you do anywhere else.</p>`,
       },
       {
-        // pbxproj IPHONEOS_DEPLOYMENT_TARGET = 18, TARGETED_DEVICE_FAMILY = "1,2" (Lite);
-        // LoginView.swift:576,1008-1010 (Create Account); pbxproj:639-642 (English only).
+        // pbxproj IPHONEOS_DEPLOYMENT_TARGET = 18, TARGETED_DEVICE_FAMILY = "1,2";
+        // LoginView.swift (Create Account); English UI; Spaces requirement for E2EE/Circles.
         id: 'requirements',
         question:
           AVAILABILITY === 'beta'
@@ -72,7 +72,7 @@ export const FAQ: FaqGroup[] = [
             : AVAILABILITY === 'app-store'
               ? 'What do I need, and where do I get Catbird?'
               : 'What do I need, and when can I try Catbird?',
-        answer: `<p>You need an iPhone or iPad running iOS ${MIN_IOS} or iPadOS ${MIN_IOS}, or later, and a Bluesky account. If you don’t have an account yet, you can create one from Catbird’s sign-in screen. The app is in English.</p>${getIt}`,
+        answer: `<p>You need an iPhone or iPad running iOS ${MIN_IOS} or iPadOS ${MIN_IOS}, or later, and a Bluesky account or an account on another AT Protocol server. Encrypted Chat, Labyrinth backups, and Circles require a server that supports AT Protocol Spaces (including bsky.social). If you don’t have an account yet, you can create one from Catbird’s sign-in screen. The app is in English.</p>${getIt}`,
       },
     ],
   },
@@ -81,8 +81,8 @@ export const FAQ: FaqGroup[] = [
     title: 'Your account',
     items: [
       {
-        // LoginView.swift:1144-1150 (webAuthenticationSession, preferredBrowserSession: .ephemeral);
-        // AuthManager.swift:557-561 (OAuth client, catbird.blue callback).
+        // LoginView.swift (webAuthenticationSession, preferredBrowserSession: .ephemeral);
+        // AuthManager.swift (OAuth client, catbird.blue callback).
         id: 'sign-in',
         question: 'How does signing in work, and why does it open a browser?',
         answer: `<p>Catbird uses OAuth, the standard sign-in method for Bluesky and the AT Protocol. When you enter your handle, Catbird opens your account server’s own sign-in page in a secure browser window. You sign in there and approve access for Catbird, then the window closes and you’re back in the app.</p><p>The browser step is what keeps your password out of Catbird: you type it on your server’s page, not in the app. The window is a private browsing session, so it doesn’t use or keep your Safari sign-ins.</p>`,
@@ -94,33 +94,60 @@ export const FAQ: FaqGroup[] = [
         answer: `<p>No. You enter your password only on your account server’s sign-in page. Catbird never receives it.</p>`,
       },
       {
-        // nest/catbird/src/config/mod.rs:534-536 (30 days); services/redis_auth_store.rs:1-4 (AES-256-GCM),
-        // :78-106 (sliding TTL refreshed on each use); research privacy-truth §3.
+        // nest/catbird/src/config/mod.rs (30 days); services/redis_auth_store.rs (AES-256-GCM, sliding TTL).
         id: 'session',
         question: 'Does Catbird keep me signed in?',
         answer: `<p>Yes. When you sign in, your account server issues sign-in tokens to Catbird’s server, not to your device. Catbird’s server stores them encrypted and uses them to pass most of the app’s requests on to your account. Your device keeps a session ID that points to that session, not the tokens themselves.</p><p>The session expires after 30 days without use, and every time you use the app the 30 days start again. Signing out ends it immediately. The <a href="/privacy">privacy policy</a> explains what Catbird’s server handles.</p>`,
       },
       {
-        // UnifiedProfileView.swift:818-843 (current-user menu: Switch Account, Sign Out);
-        // ContentView.swift:401-403 (Profile tab on iPad only), :494 (Profile in the feeds menu);
-        // nest handlers/atproto.rs:1117-1222 (logout deletes session, then revokes tokens).
+        // UnifiedProfileView.swift (current-user menu: Switch Account, Sign Out);
+        // ContentView.swift (Profile tab on iPad, Profile in feeds menu on iPhone);
+        // nest handlers/atproto.rs (logout deletes session, then revokes tokens).
         id: 'sign-out',
         question: 'How do I sign out?',
         answer: `<p>Open your profile, tap the More button (the circle with three dots) at the top, and choose Sign Out. On iPad, your profile is the Profile tab. On iPhone, open the feeds menu from Home and tap Profile.</p><p>Signing out deletes your session from Catbird’s server and asks your account server to revoke Catbird’s access.</p>`,
       },
       {
-        // appstore-polish-1005, October 7: AccountSettingsView.swift shows
-        // Account Deletion Options, opening the provider instructions via AccountDeletionSheet.
+        // AccountSettingsView.swift shows Account Deletion Options via AccountDeletionSheet.
         id: 'delete-account',
         question: 'How do I delete my account?',
         answer: `<p>In Catbird, go to Settings, then Account, and tap Account Deletion Options to find instructions from the provider that hosts your account. Opening the provider’s website does not delete your account; follow its instructions to complete the request.</p><p>For accounts hosted by Bluesky, you can also use the account settings in Bluesky’s own app or at <a href="https://bsky.app">bsky.app</a>. If your account is on another server, follow that provider’s instructions. Deleting Catbird from your device does not delete your account.</p>`,
       },
       {
-        // Logout path above; push records and preferences are not removed on logout
-        // (research privacy-truth §11 deletion paths; nest services/push/registry.rs:405-485).
+        // Logout path; push records, preferences, and MLS delivery service metadata.
         id: 'server-data',
         question: 'How do I ask Catbird to delete data its server holds?',
-        answer: `<p>Your posts, follows and likes live on your account server, and your direct messages with Bluesky’s chat service, not on Catbird’s server. Deleting them happens through Bluesky.</p><p>Catbird’s server holds your sign-in session, which signing out deletes. It also keeps data it needs for notifications, such as your notification settings and each device’s push registration, and signing out doesn’t remove that. To ask for that data to be deleted, ${contactLine} from the account the request is about, so the request can be matched to it. The <a href="/privacy">privacy policy</a> lists what Catbird’s server keeps.</p>`,
+        answer: `<p>Your posts, follows, likes, Circles, and Labyrinth encrypted backups live on your account server, and your Bluesky direct messages live with Bluesky’s chat service, not on Catbird’s server. Deleting them happens through your account provider or Bluesky.</p><p>Catbird’s server holds your sign-in session (which signing out deletes), notification preferences and push registrations, and—if you use Encrypted Chat—device key packages, group membership state, and queued encrypted messages waiting for your devices to acknowledge delivery. To ask for server data to be deleted, ${contactLine} from the account the request is about, so the request can be matched to it. The <a href="/privacy">privacy policy</a> lists what Catbird’s server keeps.</p>`,
+      },
+    ],
+  },
+  {
+    id: 'chat-and-spaces',
+    title: 'Encrypted chat, backups and Circles',
+    items: [
+      {
+        // catbird-mls (OpenMLS 0.10, 0x0010 ML-KEM-768 + X25519); MLSChatSettingsView.swift.
+        id: 'encrypted-vs-dm',
+        question: 'What’s the difference between Bluesky direct messages and Encrypted Chat?',
+        answer: `<p>Bluesky direct messages use Bluesky’s standard one-to-one chat service, so you can message anyone on Bluesky across apps. Encrypted Chat uses IETF Messaging Layer Security (MLS) with hybrid post-quantum encryption (ML-KEM-768 and X25519) for one-to-one and group conversations, encrypted photo and audio attachments, and group invite links—so neither Catbird nor your account server can read your messages.</p><p>You can choose who can send you encrypted chat requests or turn Encrypted Chat off per account in Settings, then Chat, then Encrypted Chat.</p>`,
+      },
+      {
+        // website/src/pages/join.astro; invite-link.ts (hash fragment secret never sent to server).
+        id: 'invite-links',
+        question: 'How do encrypted group invite links work?',
+        answer: `<p>Encrypted group invite links open at <a href="/join">catbird.blue/join</a> and keep the decryption key after the <code>#</code> in the link. Browsers never send that fragment to <code>catbird.blue</code>, so group previews are decrypted locally on your device.</p><p>Group admins can set an invite link to open join, require admin approval, or restrict it to specific invited accounts, set an expiration date or maximum number of uses, and revoke a link at any time.</p>`,
+      },
+      {
+        // Features/MLSChat/LabyrinthSettingsAndRestoreView.swift (40-char code, Passkey PRF, 6-digit OTC, Revoke).
+        id: 'labyrinth-backups',
+        question: 'How do Labyrinth encrypted chat backups and device recovery work?',
+        answer: `<p>When Encrypted Chat is enabled, Labyrinth automatically backs up your encrypted message history to your personal AT Protocol Space so no server can read it. In Settings, then Chat, then Encrypted Chat, tap Labyrinth Backup &amp; Recovery to generate a 40-character recovery code, link a Passkey PRF recovery key, pair another device directly with a 6-digit post-quantum code, or revoke a device you no longer control.</p><p>Because backups are end-to-end encrypted, Catbird cannot unlock them for you. Save a recovery code or passkey if you want to restore your history after losing all of your enrolled devices.</p>`,
+      },
+      {
+        // Features/Circles/Views/CirclesFeedView.swift, CreateCircleView.swift, CircleManagementViewModel.swift.
+        id: 'circles-and-spaces',
+        question: 'What are Circles, and what if my server doesn’t support AT Protocol Spaces?',
+        answer: `<p>Circles let you share private posts with up to 150 chosen people from the Circles tile in your feeds drawer. Posts live in an AT Protocol Space on your own server and are end-to-end encrypted by default when you and your Circle’s members have encrypted features turned on.</p><p>Encrypted Chat, Labyrinth backups, and Circles require an account server that supports AT Protocol Spaces, including <a href="https://bsky.app">bsky.app</a> (<code>bsky.social</code>). If your account is hosted on a server that hasn’t added Spaces yet, those features stay unavailable for that account while your timelines, posting, and standard Bluesky direct messages work normally.</p>`,
       },
     ],
   },
@@ -129,17 +156,20 @@ export const FAQ: FaqGroup[] = [
     title: 'Safety and content',
     items: [
       {
-        // PostView.swift:520-565 (Mute User, Block User, Mute Thread, Report Post);
-        // UnifiedProfileView.swift:846-925 (Report User, Mute User, Block User);
-        // FeedScreen.swift:44 (Report Feed); ReportFormView.swift:541-566 (choose moderation service);
-        // ModerationSettingsView.swift:95-136 (Muted Words & Tags, Muted Accounts, Blocked Accounts).
+        // PostView.swift, UnifiedProfileView.swift, ReportFormView.swift, ModerationSettingsView.swift,
+        // CircleReportView.swift, CommunityStandardsAgreementView.swift (24h ID-only review for E2EE/Circles).
         id: 'report-block-mute',
         question: 'How do I report, block or mute someone?',
-        answer: `<p>Open a post’s menu to choose Report Post, Mute User, Block User or Mute Thread. On someone’s profile, the More button has Report User, Mute User and Block User. You can also report feeds and labelers.</p><p>When you report something, you choose which moderation service receives it: Bluesky’s, or another labeler you subscribe to. To review your muted words and tags, muted accounts and blocked accounts, go to Settings, then Moderation.</p>`,
+        answer: `<p>Open a post’s menu to choose Report Post, Mute User, Block User or Mute Thread. On someone’s profile, the More button has Report User, Mute User and Block User. You can also report feeds and labelers, and choose whether Bluesky’s moderation service or another subscribed labeler receives the report.</p><p>Reports inside Encrypted Chat and Circles go to Catbird with account, conversation or Circle identifiers and timestamps—never message or post content—and are reviewed within 24 hours. To review your muted words and tags, muted accounts and blocked accounts, go to Settings, then Moderation.</p>`,
       },
       {
-        // ModerationSettingsView.swift:150-168 (toggle can only be turned off in Catbird);
-        // 1.0 plan copy fix: "bsky.app on the web".
+        // Features/Tiles/Views/TileCardView.swift, TileWebView.swift, Services/TileSecurityPolicy.swift.
+        id: 'web-tiles',
+        question: 'How do Web Tiles work, and are they sandboxed?',
+        answer: `<p>Web Tiles are interactive mini-apps embedded in AT Protocol posts and messages. Catbird shows each tile as a static preview card first, so nothing runs while you scroll.</p><p>When you tap to load a tile, it runs inside an isolated web sandbox without access to your sign-in session, cookies, or device location.</p>`,
+      },
+      {
+        // ModerationSettingsView.swift (toggle can only be turned off in Catbird).
         id: 'adult-content',
         question: 'Why can’t I turn on adult content in Catbird?',
         answer: `<p>Catbird can’t turn adult content on. You can turn it on in Bluesky’s web app: sign in at <a href="https://bsky.app">bsky.app</a> in a web browser and turn it on in its moderation settings. The setting belongs to your account, so Catbird follows it.</p><p>You can turn adult content off in Catbird at any time, in Settings, then Moderation.</p>`,
@@ -151,8 +181,7 @@ export const FAQ: FaqGroup[] = [
     title: 'Ask Catbird',
     items: [
       {
-        // BlueskyIntelligenceAgent.swift:75-79 (FoundationModels, iOS 26), :853-858 (model availability);
-        // CopilotContracts.swift (actions need confirmation); plan §6 #10 (menu shows on iOS 18).
+        // BlueskyIntelligenceAgent.swift (FoundationModels, iOS 26); CopilotContracts.swift.
         id: 'ask-catbird-requirements',
         question: 'What does Ask Catbird need?',
         answer: `<p>Ask Catbird uses Apple Intelligence and runs on your device. It needs iOS 26 or iPadOS 26 or later, a device that supports Apple Intelligence, and Apple Intelligence turned on in the Settings app. On other devices you may still see Ask Catbird in menus, but it can’t answer.</p><p>Ask Catbird can suggest actions, like following someone or drafting a reply. Nothing happens until you confirm.</p>`,
@@ -164,16 +193,10 @@ export const FAQ: FaqGroup[] = [
     title: 'Problems and feedback',
     items: [
       {
-        // TestFlight's built-in feedback; github.com/joshlacal/Catbird has issues enabled (gh repo view).
+        // TestFlight's built-in feedback; github.com/joshlacal/Catbird has issues enabled.
         id: 'report-bug',
         question: 'How do I report a bug?',
         answer: `<p>If you’re testing Catbird through TestFlight, the quickest way is TestFlight’s feedback. Take a screenshot in Catbird and choose Share Beta Feedback, or open the TestFlight app, choose Catbird and tap Send Beta Feedback.</p><p>You can also <a href="${githubIssues}">open an issue on GitHub</a>, where Catbird’s source code is published. Issues there are public, so leave out anything private. Or ${contactLine}.</p>`,
-      },
-      {
-        // docs/qa/catbird-lite-live-feedback.md:15-27 (LITE-001, needs verification, not delivered).
-        id: 'dm-notifications',
-        question: 'Why don’t I get notifications for direct messages?',
-        answer: `<p>This is a known issue: Catbird doesn’t deliver push notifications for Bluesky direct messages yet. Your messages still arrive, so check the Messages tab. A fix is being tested.</p>`,
       },
     ],
   },

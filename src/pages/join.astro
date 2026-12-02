@@ -1,0 +1,659 @@
+---
+/**
+ * /join — privacy-preserving landing page for Catbird encrypted group invite links.
+ *
+ * Canonical URL: https://catbird.blue/join#<base64url-nopad(DAG-CBOR)>
+ *
+ * Security & privacy contract:
+ *   - noindex, excluded from sitemap, generic OG metadata (zero group metadata in HTML).
+ *   - The invite secret stays strictly inside `window.location.hash` and is never sent to
+ *     catbird.blue or the group sequencer.
+ *   - Client-side Web Crypto (HKDF-SHA256 + AES-256-GCM) decrypts the group preview locally.
+ *   - Zero analytics, cookies, or third-party requests. When loaded without a `#fragment`,
+ *     zero network requests are made.
+ *   - Platform CTA and availability text come exclusively from `src/config.ts`.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Section from '../components/ui/Section.astro';
+import Card from '../components/ui/Card.astro';
+import Button from '../components/ui/Button.astro';
+import Badge from '../components/ui/Badge.astro';
+import Icon from '../components/ui/Icon.astro';
+import { AVAILABILITY, AVAILABILITY_TEXT, MIN_IOS, PRIMARY_CTA } from '../config';
+
+const CATMOS_HOME_URL = 'https://catmos.catbird.blue';
+const availabilityLine = `${AVAILABILITY_TEXT[AVAILABILITY]} · iPhone and iPad · iOS ${MIN_IOS} or later`;
+---
+<BaseLayout
+  title="Join Encrypted Group — Catbird"
+  description="You’ve been invited to an end-to-end encrypted group chat on Catbird."
+  path="/join"
+  noindex={true}
+>
+  <Section space="lg" width="reading" class="join">
+    <!-- Static fallback when JavaScript is disabled -->
+    <noscript>
+      <Card variant="filled" padding="lg" class="join__card">
+        <div class="join__header">
+          <img
+            class="join__app-icon"
+            src="/images/app-icon-128.png"
+            srcset="/images/app-icon-128.png 1x, /images/app-icon-256.png 2x"
+            width="64"
+            height="64"
+            alt=""
+            decoding="async"
+          />
+          <Badge tone="neutral" icon="lock">End-to-end encrypted</Badge>
+        </div>
+
+        <h1 class="join__title">Join an encrypted group</h1>
+        <p class="lead join__lead">
+          JavaScript is turned off in this browser, so this page cannot decrypt the group preview locally.
+          Open Catbird Chat in a browser with JavaScript enabled, or use Catbird on iPhone or iPad to accept your invite.
+        </p>
+
+        <div class="cluster join__actions">
+          <Button href={CATMOS_HOME_URL} size="lg" iconEnd="arrow-up-right">
+            Join in Browser
+          </Button>
+          <Button
+            href={PRIMARY_CTA.href}
+            variant="secondary"
+            size="lg"
+            iconEnd={PRIMARY_CTA.external ? 'arrow-up-right' : undefined}
+          >
+            {PRIMARY_CTA.label}
+          </Button>
+        </div>
+
+        <p class="fine join__availability">{availabilityLine}</p>
+      </Card>
+    </noscript>
+
+    <!-- Progressive-enhanced interactive card (shown only when JS is enabled) -->
+    <div class="js-only">
+      <div id="join-root" class="join__stack" data-state="idle">
+      <Card variant="filled" padding="lg" class="join__card" as="section">
+        <div class="join__header">
+          <img
+            class="join__app-icon"
+            src="/images/app-icon-128.png"
+            srcset="/images/app-icon-128.png 1x, /images/app-icon-256.png 2x"
+            width="64"
+            height="64"
+            alt=""
+            decoding="async"
+          />
+          <div class="cluster join__badges">
+            <span id="join-badge-encrypted">
+              <Badge tone="neutral" icon="lock">End-to-end encrypted</Badge>
+            </span>
+            <span id="join-badge-open" hidden>
+              <Badge tone="success" icon="shield-check">Open invite</Badge>
+            </span>
+            <span id="join-badge-approval" hidden>
+              <Badge tone="warning" icon="user-check">Requires admin approval</Badge>
+            </span>
+            <span id="join-badge-allowlist" hidden>
+              <Badge tone="neutral" icon="key-round">Invited accounts only</Badge>
+            </span>
+            <span id="join-badge-inactive" hidden>
+              <Badge tone="danger" icon="circle-alert">Invite inactive</Badge>
+            </span>
+          </div>
+        </div>
+
+        <div class="join__body" aria-live="polite" aria-atomic="true">
+          <h1 id="join-title" class="join__title">Encrypted group invite</h1>
+          <p id="join-description" class="lead join__lead">
+            Open a Catbird group invite link to preview the group and join. Invite keys stay in your browser and are never sent to catbird.blue.
+          </p>
+
+          <dl id="join-meta" class="join__meta" hidden>
+            <div class="join__meta-item" id="join-meta-members-row">
+              <dt class="visually-hidden">Members</dt>
+              <dd class="join__meta-value">
+                <Icon name="users" size={16} />
+                <span id="join-member-count"></span>
+              </dd>
+            </div>
+            <div class="join__meta-item" id="join-meta-inviter-row" hidden>
+              <dt class="visually-hidden">Invited by</dt>
+              <dd class="join__meta-value">
+                <Icon name="user-check" size={16} />
+                <span id="join-inviter"></span>
+              </dd>
+            </div>
+            <div class="join__meta-item" id="join-meta-expires-row" hidden>
+              <dt class="visually-hidden">Expires</dt>
+              <dd class="join__meta-value">
+                <Icon name="clock" size={16} />
+                <span id="join-expires"></span>
+              </dd>
+            </div>
+          </dl>
+
+          <p id="join-status-note" class="fine join__status-note" hidden></p>
+        </div>
+
+        <div class="cluster join__actions" id="join-actions">
+          <Button
+            id="join-browser-btn"
+            href={CATMOS_HOME_URL}
+            size="lg"
+            iconEnd="arrow-up-right"
+          >
+            Join in Browser
+          </Button>
+          <Button
+            id="join-native-btn"
+            href="blue.catbird://join"
+            variant="secondary"
+            size="lg"
+            icon="smartphone"
+            hidden
+          >
+            Open in Catbird
+          </Button>
+          <Button
+            id="join-platform-btn"
+            href={PRIMARY_CTA.href}
+            variant="secondary"
+            size="lg"
+            iconEnd={PRIMARY_CTA.external ? 'arrow-up-right' : undefined}
+          >
+            {PRIMARY_CTA.label}
+          </Button>
+          <Button
+            id="join-retry-btn"
+            type="button"
+            variant="plain"
+            size="md"
+            icon="refresh-cw"
+            hidden
+          >
+            Try Again
+          </Button>
+        </div>
+
+        <p class="fine join__availability">{availabilityLine}</p>
+      </Card>
+
+      <Card variant="outline" padding="md" class="join__privacy" as="aside">
+        <div class="join__privacy-row">
+          <span class="join__privacy-icon">
+            <Icon name="lock" size={20} />
+          </span>
+          <div class="join__privacy-copy">
+            <h2 class="join__privacy-title">Private by design</h2>
+            <p class="fine">
+              Group names and descriptions are encrypted before they ever leave a member’s device.
+              The key lives after the <code>#</code> in your link, so your browser decrypts this preview locally without sharing the secret with <code>catbird.blue</code>.
+            </p>
+          </div>
+        </div>
+      </Card>
+      </div>
+    </div>
+  </Section>
+</BaseLayout>
+
+<script>
+  import {
+    CATMOS_JOIN_BASE_URL,
+    InviteLinkError,
+    buildBrowserJoinUrl,
+    buildNativeJoinUrl,
+    fetchAndDecryptInvitePreview,
+    isApplePlatform,
+    parseInviteLinkFragment,
+    type InviteInactiveReason,
+  } from '../lib/invite-link';
+
+  const root = document.getElementById('join-root');
+  const titleEl = document.getElementById('join-title');
+  const descEl = document.getElementById('join-description');
+  const metaEl = document.getElementById('join-meta');
+  const memberCountEl = document.getElementById('join-member-count');
+  const inviterRowEl = document.getElementById('join-meta-inviter-row');
+  const inviterEl = document.getElementById('join-inviter');
+  const expiresRowEl = document.getElementById('join-meta-expires-row');
+  const expiresEl = document.getElementById('join-expires');
+  const statusNoteEl = document.getElementById('join-status-note');
+
+  const badgeOpenEl = document.getElementById('join-badge-open');
+  const badgeApprovalEl = document.getElementById('join-badge-approval');
+  const badgeAllowlistEl = document.getElementById('join-badge-allowlist');
+  const badgeInactiveEl = document.getElementById('join-badge-inactive');
+
+  const browserBtn = document.getElementById('join-browser-btn') as HTMLAnchorElement | null;
+  const nativeBtn = document.getElementById('join-native-btn') as HTMLAnchorElement | null;
+  const platformBtn = document.getElementById('join-platform-btn') as HTMLAnchorElement | null;
+  const retryBtn = document.getElementById('join-retry-btn') as HTMLButtonElement | null;
+
+  const appleDevice = isApplePlatform(navigator);
+  let activeRunId = 0;
+
+  function setHidden(el: HTMLElement | null, hidden: boolean): void {
+    if (el) el.hidden = hidden;
+  }
+
+  function resetDynamicBadges(): void {
+    setHidden(badgeOpenEl, true);
+    setHidden(badgeApprovalEl, true);
+    setHidden(badgeAllowlistEl, true);
+    setHidden(badgeInactiveEl, true);
+  }
+
+  function formatMemberCount(count: number): string {
+    return count === 1 ? '1 member' : `${count} members`;
+  }
+
+  function formatExpiry(iso: string): string | null {
+    const parsed = new Date(iso);
+    if (Number.isNaN(parsed.getTime())) return null;
+    try {
+      const formatted = new Intl.DateTimeFormat(undefined, {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      }).format(parsed);
+      return `Expires ${formatted}`;
+    } catch {
+      return null;
+    }
+  }
+
+  function inactiveDetail(reason: InviteInactiveReason): string {
+    switch (reason) {
+      case 'revoked':
+        return 'A group admin revoked this invite link. Ask a group member to share a new link if you still need to join.';
+      case 'expired':
+        return 'This invite link has expired. Ask a group member to share a fresh link.';
+      case 'exhausted':
+        return 'This invite link has reached its maximum number of uses. Ask a group member to share a new link.';
+      case 'unavailable':
+      default:
+        return 'This invite link may have been revoked, expired, or already used up. Ask a group member to share a new link.';
+    }
+  }
+
+  function setCtas(opts: {
+    showBrowserJoin: boolean;
+    browserHref?: string;
+    showNativeJoin: boolean;
+    nativeHref?: string;
+    showRetry: boolean;
+    platformVariant?: 'primary' | 'secondary' | 'plain';
+  }): void {
+    if (browserBtn) {
+      browserBtn.hidden = !opts.showBrowserJoin;
+      if (opts.browserHref) browserBtn.href = opts.browserHref;
+    }
+    if (nativeBtn) {
+      const visible = opts.showNativeJoin && appleDevice;
+      nativeBtn.hidden = !visible;
+      if (opts.nativeHref) nativeBtn.href = opts.nativeHref;
+    }
+    if (retryBtn) {
+      retryBtn.hidden = !opts.showRetry;
+    }
+    if (platformBtn && opts.platformVariant) {
+      platformBtn.classList.remove('btn--primary', 'btn--secondary', 'btn--plain');
+      platformBtn.classList.add(`btn--${opts.platformVariant}`);
+    }
+  }
+
+  function renderEmptyState(): void {
+    if (root) root.dataset.state = 'empty';
+    resetDynamicBadges();
+    if (titleEl) titleEl.textContent = 'Encrypted group invite';
+    if (descEl) {
+      descEl.textContent =
+        'Open a Catbird group invite link to preview the group and join. Invite keys stay in your browser and are never sent to catbird.blue.';
+    }
+    setHidden(metaEl, true);
+    setHidden(statusNoteEl, true);
+    setCtas({
+      showBrowserJoin: true,
+      browserHref: CATMOS_JOIN_BASE_URL,
+      showNativeJoin: false,
+      showRetry: false,
+      platformVariant: 'secondary',
+    });
+  }
+
+  function renderLoadingState(rawFragment: string): void {
+    if (root) root.dataset.state = 'loading';
+    resetDynamicBadges();
+    if (titleEl) titleEl.textContent = 'Loading group invite…';
+    if (descEl) {
+      descEl.textContent = 'Fetching the encrypted group preview and decrypting it locally in your browser.';
+    }
+    setHidden(metaEl, true);
+    setHidden(statusNoteEl, true);
+    setCtas({
+      showBrowserJoin: true,
+      browserHref: buildBrowserJoinUrl(rawFragment),
+      showNativeJoin: true,
+      nativeHref: buildNativeJoinUrl(rawFragment),
+      showRetry: false,
+      platformVariant: appleDevice ? 'plain' : 'secondary',
+    });
+  }
+
+  function renderInvalidState(message: string): void {
+    if (root) root.dataset.state = 'invalid';
+    resetDynamicBadges();
+    setHidden(badgeInactiveEl, false);
+    if (titleEl) titleEl.textContent = 'Invalid invite link';
+    if (descEl) descEl.textContent = message;
+    setHidden(metaEl, true);
+    setHidden(statusNoteEl, true);
+    setCtas({
+      showBrowserJoin: false,
+      showNativeJoin: false,
+      showRetry: false,
+      platformVariant: 'primary',
+    });
+  }
+
+  function renderInactiveState(reason: InviteInactiveReason): void {
+    if (root) root.dataset.state = 'inactive';
+    resetDynamicBadges();
+    setHidden(badgeInactiveEl, false);
+    if (titleEl) titleEl.textContent = 'This invite link is no longer active.';
+    if (descEl) descEl.textContent = inactiveDetail(reason);
+    setHidden(metaEl, true);
+    setHidden(statusNoteEl, true);
+    setCtas({
+      showBrowserJoin: false,
+      showNativeJoin: false,
+      showRetry: false,
+      platformVariant: 'primary',
+    });
+  }
+
+  function renderNetworkErrorState(rawFragment: string): void {
+    if (root) root.dataset.state = 'network-error';
+    resetDynamicBadges();
+    if (titleEl) titleEl.textContent = 'Couldn’t load group preview';
+    if (descEl) {
+      descEl.textContent =
+        'We couldn’t reach the group server to decrypt the preview right now. You can try again or continue directly in your browser.';
+    }
+    setHidden(metaEl, true);
+    setHidden(statusNoteEl, true);
+    setCtas({
+      showBrowserJoin: true,
+      browserHref: buildBrowserJoinUrl(rawFragment),
+      showNativeJoin: true,
+      nativeHref: buildNativeJoinUrl(rawFragment),
+      showRetry: true,
+      platformVariant: appleDevice ? 'plain' : 'secondary',
+    });
+  }
+
+  async function loadInviteFromLocation(): Promise<void> {
+    const runId = ++activeRunId;
+    const hash = window.location.hash;
+
+    if (!hash || hash === '#') {
+      renderEmptyState();
+      return;
+    }
+
+    let parsed;
+    try {
+      parsed = parseInviteLinkFragment(hash);
+    } catch (err) {
+      if (runId !== activeRunId) return;
+      if (err instanceof InviteLinkError && err.code === 'UNSUPPORTED_VERSION') {
+        renderInvalidState(
+          'This invite link uses a newer format than this page supports. Update Catbird or open it in Catbird Chat.',
+        );
+      } else {
+        renderInvalidState(
+          'This invite link appears incomplete or damaged. Ask a group member to share the full link again.',
+        );
+      }
+      return;
+    }
+
+    renderLoadingState(parsed.rawFragment);
+
+    try {
+      const resolved = await fetchAndDecryptInvitePreview(hash);
+      if (runId !== activeRunId) return;
+
+      if (resolved.status === 'inactive') {
+        renderInactiveState(resolved.inactiveReason);
+        return;
+      }
+
+      const { fragment, wire, preview } = resolved;
+      if (root) root.dataset.state = 'active';
+      resetDynamicBadges();
+      setHidden(badgeOpenEl, wire.mode !== 'open');
+      setHidden(badgeApprovalEl, wire.mode !== 'approvalRequired');
+      setHidden(badgeAllowlistEl, !wire.restrictedByAllowlist);
+
+      if (titleEl) titleEl.textContent = preview.title;
+      if (descEl) {
+        if (preview.description) {
+          descEl.textContent = preview.description;
+          descEl.hidden = false;
+        } else {
+          descEl.textContent =
+            wire.mode === 'approvalRequired'
+              ? 'An admin will review your request before adding you to this encrypted group.'
+              : 'You’ve been invited to join this end-to-end encrypted group chat on Catbird.';
+          descEl.hidden = false;
+        }
+      }
+
+      if (memberCountEl) memberCountEl.textContent = formatMemberCount(wire.memberCount);
+
+      if (preview.inviterHandle && inviterEl && inviterRowEl) {
+        const displayHandle = preview.inviterHandle.startsWith('@')
+          ? preview.inviterHandle
+          : `@${preview.inviterHandle}`;
+        inviterEl.textContent = `Invited by ${displayHandle}`;
+        inviterRowEl.hidden = false;
+      } else {
+        setHidden(inviterRowEl, true);
+      }
+
+      const expiryText = wire.expiresAt ? formatExpiry(wire.expiresAt) : null;
+      if (expiryText && expiresEl && expiresRowEl) {
+        expiresEl.textContent = expiryText;
+        expiresRowEl.hidden = false;
+      } else {
+        setHidden(expiresRowEl, true);
+      }
+
+      setHidden(metaEl, false);
+
+      if (statusNoteEl) {
+        if (wire.restrictedByAllowlist) {
+          statusNoteEl.textContent = 'This link is restricted to specific invited Bluesky accounts.';
+          statusNoteEl.hidden = false;
+        } else {
+          statusNoteEl.hidden = true;
+        }
+      }
+
+      setCtas({
+        showBrowserJoin: true,
+        browserHref: buildBrowserJoinUrl(fragment.rawFragment),
+        showNativeJoin: true,
+        nativeHref: buildNativeJoinUrl(fragment.rawFragment),
+        showRetry: false,
+        platformVariant: appleDevice ? 'plain' : 'secondary',
+      });
+    } catch (err) {
+      if (runId !== activeRunId) return;
+      if (err instanceof InviteLinkError && err.code === 'NETWORK_ERROR') {
+        renderNetworkErrorState(parsed.rawFragment);
+        return;
+      }
+      if (err instanceof InviteLinkError && err.code === 'UNSUPPORTED_BROWSER') {
+        renderNetworkErrorState(parsed.rawFragment);
+        return;
+      }
+      renderInvalidState(
+        'We couldn’t verify or decrypt this invite preview. The link may be corrupted or no longer valid.',
+      );
+    }
+  }
+
+  retryBtn?.addEventListener('click', () => {
+    void loadInviteFromLocation();
+  });
+  window.addEventListener('hashchange', () => {
+    void loadInviteFromLocation();
+  });
+
+  void loadInviteFromLocation();
+</script>
+
+<style>
+  :global(.join .section__inner) {
+    display: grid;
+    gap: 20px;
+  }
+
+  .join__stack {
+    display: grid;
+    gap: 20px;
+  }
+
+  :global(.join__card) {
+    display: grid;
+    gap: 20px;
+  }
+
+  :global(.join__card > * + *) {
+    margin-top: 0;
+  }
+
+  .join__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .join__app-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: var(--radius-card);
+    flex: none;
+  }
+
+  .join__badges {
+    --cluster-gap: 8px;
+  }
+
+  .join__body {
+    display: grid;
+    gap: 12px;
+  }
+
+  .join__title {
+    font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.5rem);
+    line-height: 1.12;
+    font-weight: 800;
+  }
+
+  .join__lead {
+    margin: 0;
+  }
+
+  .join__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 20px;
+    padding-top: 8px;
+    border-top: var(--stroke-1) solid var(--separator);
+  }
+
+  .join__meta-item {
+    margin: 0;
+  }
+
+  .join__meta-value {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 15px;
+    line-height: 20px;
+    color: var(--text-muted);
+  }
+
+  .join__meta-value :global(.icon) {
+    color: var(--link);
+    flex: none;
+  }
+
+  .join__status-note {
+    margin: 0;
+  }
+
+  .join__actions {
+    padding-top: 4px;
+    --cluster-gap: 12px;
+  }
+
+  .join__actions :global(.btn) {
+    white-space: normal;
+    text-align: center;
+    max-width: 100%;
+  }
+
+  .join__availability {
+    margin: 0;
+    padding-top: 12px;
+    border-top: var(--stroke-1) solid var(--separator);
+  }
+
+  .join__privacy-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .join__privacy-icon {
+    color: var(--link);
+    margin-top: 2px;
+    flex: none;
+  }
+
+  .join__privacy-copy {
+    display: grid;
+    gap: 4px;
+  }
+
+  .join__privacy-title {
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 650;
+    letter-spacing: 0;
+    font-stretch: normal;
+    color: var(--text-primary);
+  }
+
+  @media (max-width: 479px) {
+    :global(.join__card.card--pad-lg) {
+      padding: 20px;
+    }
+
+    .join__actions :global(.btn) {
+      width: 100%;
+    }
+  }
+</style>

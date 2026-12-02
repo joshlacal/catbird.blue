@@ -88,10 +88,11 @@ export const FAQ: FaqGroup[] = [
         answer: `<p>Catbird uses OAuth, the standard sign-in method for Bluesky and the AT Protocol. When you enter your handle, Catbird opens your account server’s own sign-in page in a secure browser window. You sign in there and approve access for Catbird, then the window closes and you’re back in the app.</p><p>The browser step is what keeps your password out of Catbird: you type it on your server’s page, not in the app. The window is a private browsing session, so it doesn’t use or keep your Safari sign-ins.</p>`,
       },
       {
-        // No SecureField anywhere in the app; credentials are entered on the authorization server.
+        // OAuth uses the provider's authorization page. AccountDeletionFlow.swift sends the
+        // deletion password directly to the hosting provider over an ephemeral URLSession.
         id: 'password',
         question: 'Does Catbird see my password?',
-        answer: `<p>No. You enter your password only on your account server’s sign-in page. Catbird never receives it.</p>`,
+        answer: `<p>When you sign in, enter your password on your account provider’s page in the browser. If you use a version that asks for your password to delete your hosted account, the app sends it directly to your account provider.</p>`,
       },
       {
         // nest/catbird/src/config/mod.rs:534-536 (30 days); services/redis_auth_store.rs:1-4 (AES-256-GCM),
@@ -113,7 +114,7 @@ export const FAQ: FaqGroup[] = [
         // Account Deletion Options, opening the provider instructions via AccountDeletionSheet.
         id: 'delete-account',
         question: 'How do I delete my account?',
-        answer: `<p>In Catbird, go to Settings, then Account, and tap Account Deletion Options to find instructions from the provider that hosts your account. Opening the provider’s website does not delete your account; follow its instructions to complete the request.</p><p>For accounts hosted by Bluesky, you can also use the account settings in Bluesky’s own app or at <a href="https://bsky.app">bsky.app</a>. If your account is on another server, follow that provider’s instructions. Deleting Catbird from your device does not delete your account.</p>`,
+        answer: `<p>In Catbird, go to Settings, then Account, and choose Delete Account or Account Deletion Options, depending on your version. If the app offers a password and email confirmation form, follow its prompts. If it opens your account provider’s website, complete the request there.</p><p>For accounts hosted by Bluesky, you can also use the account settings in Bluesky’s own app or at <a href="https://bsky.app">bsky.app</a>. If your account is on another server, follow that provider’s instructions. Deleting Catbird from your device does not delete your account.</p>`,
       },
       {
         // Logout path above; push records and preferences are not removed on logout
@@ -170,10 +171,9 @@ export const FAQ: FaqGroup[] = [
         answer: `<p>If you’re testing Catbird through TestFlight, the quickest way is TestFlight’s feedback. Take a screenshot in Catbird and choose Share Beta Feedback, or open the TestFlight app, choose Catbird and tap Send Beta Feedback.</p><p>You can also <a href="${githubIssues}">open an issue on GitHub</a>, where Catbird’s source code is published. Issues there are public, so leave out anything private. Or ${contactLine}.</p>`,
       },
       {
-        // docs/qa/catbird-lite-live-feedback.md:15-27 (LITE-001, needs verification, not delivered).
         id: 'dm-notifications',
         question: 'Why don’t I get notifications for direct messages?',
-        answer: `<p>This is a known issue: Catbird doesn’t deliver push notifications for Bluesky direct messages yet. Your messages still arrive, so check the Messages tab. A fix is being tested.</p>`,
+        answer: `<p>Check the Messages tab for new direct messages. If you’re expecting alerts, check that iOS allows notifications for Catbird. If alerts are still missing, include your Catbird version and iOS version when you contact support.</p>`,
       },
     ],
   },

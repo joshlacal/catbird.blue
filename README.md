@@ -184,3 +184,7 @@ Also never ship:
 
 - `/join` (`src/pages/join.astro`) renders the zero-knowledge landing page for Catbird encrypted group invite links: the 32-byte invite secret stays strictly inside `window.location.hash` (`#`) for client-side `AES-256-GCM` preview decryption and is never transmitted to the origin server.
 - The apex origin's `/.well-known/apple-app-site-association` (served outside Astro output by Caddy; see "Never ship these paths" above) binds `/join` and `/join/*` Universal Links for Catbird on iOS, iPadOS, and macOS.
+
+## License
+
+The site source is dual-licensed under `MIT OR Apache-2.0` (`LICENSE-MIT` and `LICENSE-APACHE`), at your option. Bundled third-party fonts and icons keep their own licenses, listed in `LICENSES/`.

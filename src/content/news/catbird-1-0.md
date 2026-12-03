@@ -15,6 +15,8 @@ Everything in the public social graph works with your existing Bluesky or AT Pro
 
 Your home timeline, custom feeds, lists, hashtag feeds, bookmarks, and Circles live together in one feeds drawer, shown as a grid or a list.
 
+- **Feeds-first onboarding:** new accounts start with a 3-step setup built around topic feeds you pick from the community catalog, optional starter accounts with inline post previews, and pace/repost controls.
+
 - **Synced and local feed filters:** post visibility rules (replies, reposts, quote posts, replies to people you don’t follow, and minimum reply likes) sync with your Bluesky preferences, alongside local device filters for post types, link posts, repeated parent posts, reading languages, and Originals-Only Accounts that hide reposts from prolific reposters while keeping their own posts.
 - **Readable conversations:** switch between indented tree threads and linear threads, translate posts with Apple’s on-device Translation framework, and watch video in picture in picture.
 - **Sandboxed Web Tiles:** interactive AT Protocol Web Tiles in feeds, quote posts, and chat render as lightweight static preview cards while you scroll and launch inside an isolated custom-scheme web sandbox only when you tap to load them.

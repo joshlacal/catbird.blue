@@ -179,3 +179,8 @@ Also never ship:
 - **A full-bleed apple-touch-icon**, exported from Icon Composer (`Catbird/Catbird/Resources/AppIcon.icon`). The current `public/apple-touch-icon.png` is the pre-masked 1024 icon composited onto the icon gradient, so its glossy rim still shows inside iOS's own mask.
 - **`/logo.png`** for the OAuth client metadata (plan §3.3, decision D3).
 - **Per-page OG cards:** add entries to `CARDS` in `scripts/render-og.mjs`.
+
+## Encrypted Group Invite Landing (`/join`) & Universal Links
+
+- `/join` (`src/pages/join.astro`) renders the zero-knowledge landing page for Catbird encrypted group invite links: the 32-byte invite secret stays strictly inside `window.location.hash` (`#`) for client-side `AES-256-GCM` preview decryption and is never transmitted to the origin server.
+- The apex origin's `/.well-known/apple-app-site-association` (served outside Astro output by Caddy; see "Never ship these paths" above) binds `/join` and `/join/*` Universal Links for Catbird on iOS, iPadOS, and macOS.
